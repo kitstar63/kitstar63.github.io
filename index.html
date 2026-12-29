@@ -482,4 +482,95 @@
       if (!target) return;
       pendingCloseId = id;
       const isTaxi = (target.category || "taxi") === "taxi";
-      document.getElementById("close-target-info
+      document.getElementById("close-target-info").textContent = isTaxi
+        ? `${target.college} · ${target.origin} → ${target.destination} (${Number(target.amount || 0).toLocaleString()}원)`
+        : `${target.college} · ${target.origin} → ${target.destination} (${target.departure_time || ""} / ${target.seats || 0}명)`;
+
+      document.getElementById("close-modal-desc").innerHTML = isTaxi
+        ? `오픈채팅으로 송금을 마치신 뒤, 작성자에게 전달받은 <strong>숫자 4자리</strong>를 입력하면 완료로 마감됩니다.`
+        : `작성자 본인이거나 전달받은 <strong>숫자 4자리</strong>를 입력하면 탑승 모집이 마감됩니다.`;
+      document.getElementById("close-confirm-btn").textContent = isTaxi ? "지원 완료 마감" : "모집 마감";
+
+      document.getElementById("close-pin-input").value = "";
+      const errEl = document.getElementById("close-pin-error");
+      errEl.classList.add("hidden");
+      errEl.textContent = "";
+      openModal("close-modal");
+    }
+
+    async function confirmCloseRequest() {
+      if (pendingCloseId === null) return;
+      const target = requests.find(r => r.id === pendingCloseId);
+      if (!target) return;
+
+      const enteredPin = document.getElementById("close-pin-input").value.trim();
+      const errEl = document.getElementById("close-pin-error");
+
+      if (target.close_pin && enteredPin !== target.close_pin) {
+        errEl.textContent = "숫자 4자리 비밀번호가 일치하지 않습니다.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const targetId = pendingCloseId;
+      pendingCloseId = null;
+      closeModal("close-modal");
+
+      const { error } = await supabaseClient
+        .from("taxi_requests")
+        .update({ status: "done" })
+        .eq("id", targetId);
+
+      if (error) {
+        alert("마감 오류 원인: " + error.message + "\n코드: " + error.code);
+        return;
+      }
+      await loadFromSupabase();
+    }
+
+    async function handleCreate(e) {
+      e.preventDefault();
+      const pinValue = document.getElementById("input-pin").value.trim();
+      if (!/^[0-9]{4}$/.test(pinValue)) {
+        alert("마감 비밀번호는 숫자 4자리로 입력해 주세요.");
+        return;
+      }
+
+      const isTaxi = currentCategory === "taxi";
+      const newItem = {
+        category: currentCategory,
+        college: document.getElementById("input-college").value,
+        origin: document.getElementById("input-from").value.trim(),
+        destination: document.getElementById("input-to").value.trim(),
+        amount: isTaxi ? parseInt(document.getElementById("input-amount").value, 10) : 0,
+        departure_time: isTaxi ? null : document.getElementById("input-time").value.trim(),
+        seats: isTaxi ? null : parseInt(document.getElementById("input-seats").value, 10),
+        kakao_link: document.getElementById("input-link").value.trim(),
+        close_pin: pinValue,
+        note: document.getElementById("input-note").value.trim(),
+        status: "waiting"
+      };
+
+      const btn = document.getElementById("submit-btn");
+      btn.disabled = true;
+      btn.textContent = "등록 중...";
+
+      const { error } = await supabaseClient.from("taxi_requests").insert([newItem]);
+      if (error) {
+        alert("오류 원인: " + error.message + "\n코드: " + error.code);
+        btn.disabled = false;
+        btn.textContent = isTaxi ? "지원 요청 올리기" : "차량 지원 올리기";
+        return;
+      }
+
+      await loadFromSupabase();
+      document.getElementById("create-form").reset();
+      btn.disabled = false;
+      btn.textContent = isTaxi ? "지원 요청 올리기" : "차량 지원 올리기";
+      closeModal("create-modal");
+    }
+
+    init();
+  </script>
+</body>
+</html>
