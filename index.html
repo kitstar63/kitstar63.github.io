@@ -182,7 +182,7 @@
 
   <script>
     /**
-     * [실시간 다중 사용자 연동 설정 - 완료됨]
+     * [실시간 다중 사용자 연동 설정]
      */
     const SUPABASE_URL = "https://qzaajwbmnzrryncdrjwm.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_9tF-evTUQb_YrdPVdMRfvQ_GOvZnL9Y";
@@ -368,7 +368,7 @@
         .eq("id", targetId);
 
       if (error) {
-        alert("마감 처리 중 오류가 발생했습니다. 다시 시도해 주세요.");
+        alert("마감 오류 원인: " + error.message + "\n코드: " + error.code);
         return;
       }
       await loadFromSupabase();
@@ -392,7 +392,7 @@
 
       const { error } = await supabaseClient.from("taxi_requests").insert([newItem]);
       if (error) {
-        alert("등록 중 오류가 발생했습니다. 입력 내용을 확인해 주세요.");
+        alert("오류 원인: " + error.message + "\n코드: " + error.code);
         btn.disabled = false;
         btn.textContent = "지원 요청 올리기";
         return;
