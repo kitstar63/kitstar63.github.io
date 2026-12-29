@@ -182,53 +182,25 @@
 
   <script>
     /**
-     * [실시간 다중 사용자 연동 설정]
-     * 여러 사람이 같은 게시판을 보게 하려면 Supabase 프로젝트의 URL과 ANON KEY를 입력하세요.
+     * [실시간 다중 사용자 연동 설정 - 완료됨]
      */
-    const SUPABASE_URL = "";       // 예: "https://xxxxx.supabase.co"
-    const SUPABASE_ANON_KEY = "";  // 예: "eyJhbGciOi..."
+    const SUPABASE_URL = "https://qzaajwbmnzrryncdrjwm.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_9tF-evTUQb_YrdPVdMRfvQ_GOvZnL9Y";
 
-    const isSupabaseActive = SUPABASE_URL.startsWith("http") && SUPABASE_ANON_KEY.length > 10;
-    const supabaseClient = isSupabaseActive
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
-
-    const STORAGE_KEY = "hanbat_assemble_live_v1";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let requests = [];
     let currentFilter = "all";
     let pendingCloseId = null;
 
     async function init() {
-      if (isSupabaseActive) {
-        await loadFromSupabase();
-        supabaseClient
-          .channel("public:taxi_requests")
-          .on("postgres_changes", { event: "*", schema: "public", table: "taxi_requests" }, () => {
-            loadFromSupabase();
-          })
-          .subscribe();
-      } else {
-        loadFromLocal();
-      }
-    }
-
-    function loadFromLocal() {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        try {
-          requests = JSON.parse(saved);
-        } catch {
-          requests = [];
-        }
-      } else {
-        requests = [];
-      }
-      renderAll();
-    }
-
-    function saveToLocal() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(requests));
+      await loadFromSupabase();
+      supabaseClient
+        .channel("public:taxi_requests")
+        .on("postgres_changes", { event: "*", schema: "public", table: "taxi_requests" }, () => {
+          loadFromSupabase();
+        })
+        .subscribe();
     }
 
     async function loadFromSupabase() {
@@ -236,7 +208,12 @@
         .from("taxi_requests")
         .select("*")
         .order("created_at", { ascending: false });
-      if (!error && data) {
+
+      if (error) {
+        console.error("불러오기 오류:", error);
+        return;
+      }
+      if (data) {
         requests = data;
         renderAll();
       }
@@ -385,21 +362,16 @@
       pendingCloseId = null;
       closeModal("close-modal");
 
-      if (isSupabaseActive) {
-        const { error } = await supabaseClient
-          .from("taxi_requests")
-          .update({ status: "done" })
-          .eq("id", targetId);
-        if (error) {
-          alert("마감 처리 중 오류가 발생했습니다. 다시 시도해 주세요.");
-          return;
-        }
-        await loadFromSupabase();
-      } else {
-        requests = requests.map(r => r.id === targetId ? { ...r, status: "done" } : r);
-        saveToLocal();
-        renderAll();
+      const { error } = await supabaseClient
+        .from("taxi_requests")
+        .update({ status: "done" })
+        .eq("id", targetId);
+
+      if (error) {
+        alert("마감 처리 중 오류가 발생했습니다. 다시 시도해 주세요.");
+        return;
       }
+      await loadFromSupabase();
     }
 
     async function handleCreate(e) {
@@ -418,25 +390,15 @@
       btn.disabled = true;
       btn.textContent = "등록 중...";
 
-      if (isSupabaseActive) {
-        const { error } = await supabaseClient.from("taxi_requests").insert([newItem]);
-        if (error) {
-          alert("등록 중 오류가 발생했습니다. 링크 형식을 확인해 주세요.");
-          btn.disabled = false;
-          btn.textContent = "지원 요청 올리기";
-          return;
-        }
-        await loadFromSupabase();
-      } else {
-        requests.unshift({
-          ...newItem,
-          id: Date.now(),
-          created_at: new Date().toISOString()
-        });
-        saveToLocal();
-        renderAll();
+      const { error } = await supabaseClient.from("taxi_requests").insert([newItem]);
+      if (error) {
+        alert("등록 중 오류가 발생했습니다. 입력 내용을 확인해 주세요.");
+        btn.disabled = false;
+        btn.textContent = "지원 요청 올리기";
+        return;
       }
 
+      await loadFromSupabase();
       document.getElementById("create-form").reset();
       btn.disabled = false;
       btn.textContent = "지원 요청 올리기";
