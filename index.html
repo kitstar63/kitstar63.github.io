@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>한밭 어셈블 | 국립한밭대 학생총회 택시비 1:1 매칭</title>
+  <title>한밭 어셈블 | 국립한밭대 학생총회 택시비·차량 지원 매칭</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
@@ -23,11 +23,11 @@
         <div class="w-9 h-9 rounded-xl hanbat-gradient flex items-center justify-center text-white font-black text-lg shadow-sm">H</div>
         <div>
           <h1 class="font-extrabold text-slate-900 text-base leading-tight">한밭 어셈블</h1>
-          <p class="text-[11px] text-slate-500 font-medium">국립한밭대 학생총회 택시비 1:1 매칭</p>
+          <p class="text-[11px] text-slate-500 font-medium">국립한밭대 학생총회 이동 지원 매칭</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="openModal('create-modal')" class="hanbat-gradient text-white text-sm font-bold px-4 py-2 rounded-xl shadow-sm hover:opacity-95 transition active:scale-95">
+        <button id="header-create-btn" onclick="openCreateModal()" class="hanbat-gradient text-white text-sm font-bold px-4 py-2 rounded-xl shadow-sm hover:opacity-95 transition active:scale-95">
           + 지원 요청하기
         </button>
       </div>
@@ -44,23 +44,49 @@
       <h2 class="text-2xl sm:text-3xl font-black tracking-tight leading-snug mb-2">
         학우의 발걸음에<br class="sm:hidden" /> 따뜻한 응원을 더해주세요
       </h2>
-      <p class="text-blue-100 text-sm sm:text-base max-w-2xl mb-8">
-        재학증명서·영수증·계좌번호는 이 웹사이트에 저장하지 않습니다. 게시글의 오픈채팅 링크를 통해 직접 확인하고 지원한 뒤, <strong>지원 완료(마감)</strong> 버튼을 눌러주세요.
+      <p class="text-blue-100 text-sm sm:text-base max-w-2xl mb-6">
+        재학증명서·영수증·계좌번호는 이 웹사이트에 저장하지 않습니다. 오픈채팅으로 직접 확인한 뒤, 작성자에게 받은 <strong>숫자 4자리 비밀번호</strong>를 입력해 완료(마감) 처리해 주세요.
       </p>
 
-      <!-- 실시간 통계 카드 (3열) -->
-      <div class="grid grid-cols-3 gap-3 sm:gap-5">
+      <!-- 메인 카테고리 탭 -->
+      <div class="inline-flex bg-white/15 p-1.5 rounded-2xl mb-6 backdrop-blur border border-white/20">
+        <button id="tab-taxi" onclick="switchCategory('taxi')" class="px-5 py-2.5 rounded-xl text-sm font-extrabold transition bg-white text-[#003876] shadow-sm">
+          🚕 택시비 지원
+        </button>
+        <button id="tab-carpool" onclick="switchCategory('carpool')" class="px-5 py-2.5 rounded-xl text-sm font-extrabold transition text-white hover:bg-white/10">
+          🚗 차량 지원(태워주기)
+        </button>
+      </div>
+
+      <!-- 실시간 통계 카드 (택시비) -->
+      <div id="stats-taxi" class="grid grid-cols-3 gap-3 sm:gap-5">
         <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4 sm:p-5">
           <p class="text-blue-100 text-xs sm:text-sm font-medium mb-1">지원 완료</p>
-          <p class="text-xl sm:text-3xl font-black"><span id="stat-done-count">0</span><span class="text-sm sm:text-lg font-bold ml-1">건</span></p>
+          <p class="text-xl sm:text-3xl font-black"><span id="stat-taxi-done-count">0</span><span class="text-sm sm:text-lg font-bold ml-1">건</span></p>
         </div>
         <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4 sm:p-5">
           <p class="text-blue-100 text-xs sm:text-sm font-medium mb-1">누적 지원 금액</p>
-          <p class="text-xl sm:text-3xl font-black"><span id="stat-done-amount">0</span><span class="text-sm sm:text-lg font-bold ml-1">원</span></p>
+          <p class="text-xl sm:text-3xl font-black"><span id="stat-taxi-done-amount">0</span><span class="text-sm sm:text-lg font-bold ml-1">원</span></p>
         </div>
         <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4 sm:p-5">
           <p class="text-blue-100 text-xs sm:text-sm font-medium mb-1">대기 중 요청</p>
-          <p class="text-xl sm:text-3xl font-black text-amber-300"><span id="stat-waiting-count">0</span><span class="text-sm sm:text-lg font-bold ml-1">건</span></p>
+          <p class="text-xl sm:text-3xl font-black text-amber-300"><span id="stat-taxi-waiting-count">0</span><span class="text-sm sm:text-lg font-bold ml-1">건</span></p>
+        </div>
+      </div>
+
+      <!-- 실시간 통계 카드 (차량 지원) -->
+      <div id="stats-carpool" class="hidden grid grid-cols-3 gap-3 sm:gap-5">
+        <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4 sm:p-5">
+          <p class="text-blue-100 text-xs sm:text-sm font-medium mb-1">매칭 마감</p>
+          <p class="text-xl sm:text-3xl font-black"><span id="stat-carpool-done-count">0</span><span class="text-sm sm:text-lg font-bold ml-1">대</span></p>
+        </div>
+        <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4 sm:p-5">
+          <p class="text-blue-100 text-xs sm:text-sm font-medium mb-1">누적 탑승 좌석</p>
+          <p class="text-xl sm:text-3xl font-black"><span id="stat-carpool-total-seats">0</span><span class="text-sm sm:text-lg font-bold ml-1">명</span></p>
+        </div>
+        <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4 sm:p-5">
+          <p class="text-blue-100 text-xs sm:text-sm font-medium mb-1">모집 중 차량</p>
+          <p class="text-xl sm:text-3xl font-black text-amber-300"><span id="stat-carpool-waiting-count">0</span><span class="text-sm sm:text-lg font-bold ml-1">대</span></p>
         </div>
       </div>
     </div>
@@ -69,11 +95,11 @@
   <!-- 메인 콘텐츠 -->
   <main class="max-w-5xl mx-auto w-full px-4 py-8 flex-1">
     <!-- 안심 안내 배너 -->
-    <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 mb-6 flex items-start gap-3">
+    <div id="notice-banner" class="bg-blue-50 border border-blue-200 rounded-2xl p-4 mb-6 flex items-start gap-3">
       <div class="text-blue-600 text-xl leading-none mt-0.5">🛡️</div>
-      <div class="text-xs sm:text-sm text-blue-900 leading-relaxed">
+      <div id="notice-text" class="text-xs sm:text-sm text-blue-900 leading-relaxed">
         <strong>개인정보 안심 게시판:</strong> 이곳에는 <strong>단과대, 이동 경로, 예상 금액, 오픈채팅 링크</strong>만 올라옵니다.
-        실제 학생 인증과 계좌 송금은 카카오톡 1:1 오픈채팅에서 진행하며, 송금이 끝나면 지원해 주신 분이 카드의 <strong>[지원 완료 마감하기]</strong>를 눌러 상태를 닫아주세요.
+        무단 마감을 방지하기 위해 요청자가 설정한 <strong>마감 비밀번호(숫자 4자리)</strong>를 1:1 오픈채팅으로 전달받아 입력해야 <strong>[지원 완료]</strong>로 마감됩니다.
       </div>
     </div>
 
@@ -81,14 +107,14 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
       <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
         <button data-filter="all" onclick="setFilter('all')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white transition whitespace-nowrap">전체</button>
-        <button data-filter="waiting" onclick="setFilter('waiting')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition whitespace-nowrap">대기중</button>
-        <button data-filter="done" onclick="setFilter('done')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition whitespace-nowrap">지원완료(마감)</button>
+        <button data-filter="waiting" onclick="setFilter('waiting')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition whitespace-nowrap" id="filter-waiting-label">대기중</button>
+        <button data-filter="done" onclick="setFilter('done')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition whitespace-nowrap" id="filter-done-label">지원완료(마감)</button>
       </div>
       <div class="flex items-center gap-2 self-end sm:self-auto">
         <select id="sort-select" onchange="renderList()" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
           <option value="latest">최신순</option>
-          <option value="amount_desc">금액 높은순</option>
-          <option value="amount_asc">금액 낮은순</option>
+          <option value="value_desc" id="sort-desc-option">금액 높은순</option>
+          <option value="value_asc" id="sort-asc-option">금액 낮은순</option>
         </select>
       </div>
     </div>
@@ -98,24 +124,24 @@
 
     <!-- 빈 상태 -->
     <div id="empty-state" class="hidden text-center py-16 bg-white rounded-2xl border border-dashed border-slate-300">
-      <p class="text-slate-400 text-4xl mb-3">🚕</p>
-      <p class="font-bold text-slate-700 mb-1">등록된 지원 요청이 없습니다</p>
-      <p class="text-sm text-slate-500">우측 상단의 <strong>+ 지원 요청하기</strong> 버튼으로 요청을 등록해 보세요.</p>
+      <p class="text-slate-400 text-4xl mb-3" id="empty-icon">🚕</p>
+      <p class="font-bold text-slate-700 mb-1" id="empty-title">등록된 지원 요청이 없습니다</p>
+      <p class="text-sm text-slate-500">우측 상단의 버튼을 눌러 첫 글을 등록해 보세요.</p>
     </div>
   </main>
 
   <!-- 푸터 -->
   <footer class="border-t border-slate-200 bg-white py-6 px-4 text-center text-xs text-slate-500">
-    <p class="font-semibold text-slate-700 mb-1">한밭 어셈블 · 국립한밭대학교 학생총회 택시비 1:1 매칭 플랫폼</p>
+    <p class="font-semibold text-slate-700 mb-1">한밭 어셈블 · 국립한밭대학교 학생총회 택시비·차량 지원 매칭 플랫폼</p>
     <p>본 사이트는 개인정보(성명, 학번, 증빙 사진, 계좌번호)를 일절 수집·저장하지 않습니다.</p>
   </footer>
 
-  <!-- 요청 등록 모달 -->
+  <!-- 등록 모달 (공용: 탭에 따라 항목 자동 전환) -->
   <div id="create-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 relative max-h-[90vh] overflow-y-auto">
       <button onclick="closeModal('create-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
-      <h3 class="text-lg font-black text-slate-900 mb-1">택시비 지원 요청 등록</h3>
-      <p class="text-xs text-slate-500 mb-5">개인정보는 절대 입력하지 마세요. 오픈채팅 링크만 안전하게 연결됩니다.</p>
+      <h3 class="text-lg font-black text-slate-900 mb-1" id="modal-title">택시비 지원 요청 등록</h3>
+      <p class="text-xs text-slate-500 mb-5" id="modal-subtitle">개인정보는 절대 입력하지 마세요. 오픈채팅 링크만 안전하게 연결됩니다.</p>
 
       <form id="create-form" onsubmit="handleCreate(event)" class="space-y-4">
         <div>
@@ -141,15 +167,36 @@
           </div>
         </div>
 
-        <div>
+        <!-- 택시비 전용 입력칸 -->
+        <div id="field-taxi-amount">
           <label class="block text-xs font-bold text-slate-700 mb-1.5">예상/결제 금액 (원)</label>
-          <input type="number" id="input-amount" required min="1000" max="100000" step="100" placeholder="예: 8500" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          <input type="number" id="input-amount" min="1000" max="100000" step="100" placeholder="예: 8500" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+
+        <!-- 차량 지원 전용 입력칸 -->
+        <div id="field-carpool-extra" class="hidden grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">출발 시간</label>
+            <input type="text" id="input-time" placeholder="예: 오늘 17:30" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">탑승 가능 인원 (명)</label>
+            <input type="number" id="input-seats" min="1" max="8" placeholder="예: 3" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
         </div>
 
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">카카오톡 1:1 오픈채팅 링크</label>
           <input type="url" id="input-link" required placeholder="https://open.kakao.com/o/..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
-          <p class="text-[11px] text-slate-500 mt-1">※ 증빙 사진과 계좌번호는 오픈채팅방에서만 공유하세요.</p>
+          <p class="text-[11px] text-slate-500 mt-1">※ 상세 위치나 학생 인증은 오픈채팅방에서만 공유하세요.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">마감 비밀번호 (숫자 4자리)</label>
+          <input type="password" id="input-pin" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+                 oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4);"
+                 placeholder="예: 1234" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          <p class="text-[11px] text-slate-500 mt-1" id="pin-help-text">※ 송금을 받은 뒤, 1:1 오픈채팅으로 지원자분께 숫자 4자리를 알려주세요.</p>
         </div>
 
         <div>
@@ -164,18 +211,25 @@
     </div>
   </div>
 
-  <!-- 지원자 마감 확인 모달 -->
+  <!-- 마감 확인 모달 -->
   <div id="close-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center">
-      <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto mb-3">✓</div>
-      <h3 class="text-lg font-black text-slate-900 mb-1.5">지원을 완료(마감)할까요?</h3>
-      <p class="text-xs text-slate-600 leading-relaxed mb-4">
-        오픈채팅으로 송금을 마치셨다면 마감 처리를 눌러주세요. 다른 후원자분들의 중복 지원을 방지할 수 있습니다.
+      <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto mb-3">🔒</div>
+      <h3 class="text-lg font-black text-slate-900 mb-1.5">마감 비밀번호를 입력해 주세요</h3>
+      <p class="text-xs text-slate-600 leading-relaxed mb-4" id="close-modal-desc">
+        오픈채팅으로 송금을 마치신 뒤, 작성자에게 전달받은 <strong>숫자 4자리</strong>를 입력하면 완료로 마감됩니다.
       </p>
       <div id="close-target-info" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-bold text-slate-700 mb-4"></div>
-      <div class="flex gap-2">
+
+      <input type="password" id="close-pin-input" inputmode="numeric" maxlength="4"
+             oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4);"
+             placeholder="숫자 4자리 입력"
+             class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-center font-bold tracking-widest mb-2 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+      <p id="close-pin-error" class="hidden text-xs font-bold text-rose-600 mb-3"></p>
+
+      <div class="flex gap-2 mt-2">
         <button onclick="closeModal('close-modal')" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-600 hover:bg-slate-50">취소</button>
-        <button onclick="confirmCloseRequest()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-sm font-bold text-white transition">지원 완료 마감</button>
+        <button onclick="confirmCloseRequest()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-sm font-bold text-white transition" id="close-confirm-btn">지원 완료 마감</button>
       </div>
     </div>
   </div>
@@ -190,6 +244,7 @@
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let requests = [];
+    let currentCategory = "taxi"; // "taxi" | "carpool"
     let currentFilter = "all";
     let pendingCloseId = null;
 
@@ -219,19 +274,82 @@
       }
     }
 
+    function switchCategory(category) {
+      currentCategory = category;
+      const isTaxi = category === "taxi";
+
+      document.getElementById("tab-taxi").className = isTaxi
+        ? "px-5 py-2.5 rounded-xl text-sm font-extrabold transition bg-white text-[#003876] shadow-sm"
+        : "px-5 py-2.5 rounded-xl text-sm font-extrabold transition text-white hover:bg-white/10";
+      document.getElementById("tab-carpool").className = !isTaxi
+        ? "px-5 py-2.5 rounded-xl text-sm font-extrabold transition bg-white text-[#003876] shadow-sm"
+        : "px-5 py-2.5 rounded-xl text-sm font-extrabold transition text-white hover:bg-white/10";
+
+      document.getElementById("stats-taxi").classList.toggle("hidden", !isTaxi);
+      document.getElementById("stats-carpool").classList.toggle("hidden", isTaxi);
+
+      document.getElementById("header-create-btn").textContent = isTaxi ? "+ 지원 요청하기" : "+ 차량 지원 올리기";
+      document.getElementById("filter-waiting-label").textContent = isTaxi ? "대기중" : "모집중";
+      document.getElementById("filter-done-label").textContent = isTaxi ? "지원완료(마감)" : "모집마감";
+      document.getElementById("sort-desc-option").textContent = isTaxi ? "금액 높은순" : "인원 많은순";
+      document.getElementById("sort-asc-option").textContent = isTaxi ? "금액 낮은순" : "인원 적은순";
+
+      document.getElementById("notice-text").innerHTML = isTaxi
+        ? `<strong>개인정보 안심 게시판:</strong> 이곳에는 <strong>단과대, 이동 경로, 예상 금액, 오픈채팅 링크</strong>만 올라옵니다. 무단 마감을 방지하기 위해 요청자가 설정한 <strong>마감 비밀번호(숫자 4자리)</strong>를 1:1 오픈채팅으로 전달받아 입력해야 <strong>[지원 완료]</strong>로 마감됩니다.`
+        : `<strong>차량 지원(태워주기) 게시판:</strong> 학생총회로 이동하는 학우를 태워줄 수 있는 차량 정보를 올리는 곳입니다. 정확한 탑승 위치는 오픈채팅으로 조율하고, 인원이 다 차면 작성자의 <strong>숫자 4자리 비밀번호</strong>로 마감해 주세요.`;
+
+      renderAll();
+    }
+
+    function openCreateModal() {
+      const isTaxi = currentCategory === "taxi";
+      document.getElementById("modal-title").textContent = isTaxi ? "택시비 지원 요청 등록" : "차량 지원(태워주기) 등록";
+      document.getElementById("modal-subtitle").textContent = isTaxi
+        ? "개인정보는 절대 입력하지 마세요. 오픈채팅 링크만 안전하게 연결됩니다."
+        : "출발 시간과 태울 수 있는 인원을 적어주세요. 상세 위치는 오픈채팅에서 조율하세요.";
+
+      document.getElementById("field-taxi-amount").classList.toggle("hidden", !isTaxi);
+      document.getElementById("field-carpool-extra").classList.toggle("hidden", isTaxi);
+
+      document.getElementById("input-amount").required = isTaxi;
+      document.getElementById("input-time").required = !isTaxi;
+      document.getElementById("input-seats").required = !isTaxi;
+
+      document.getElementById("pin-help-text").textContent = isTaxi
+        ? "※ 송금을 받은 뒤, 1:1 오픈채팅으로 지원자분께 숫자 4자리를 알려주세요."
+        : "※ 모집이 끝나면 직접 입력하거나 동승자에게 알려주어 마감할 수 있습니다.";
+
+      document.getElementById("submit-btn").textContent = isTaxi ? "지원 요청 올리기" : "차량 지원 올리기";
+      document.getElementById("input-note").placeholder = isTaxi
+        ? "예: 수업 끝나고 총회 참석하러 이동 중입니다!"
+        : "예: 유성온천역 3번 출구 근처에서 픽업 가능합니다!";
+
+      openModal("create-modal");
+    }
+
     function renderAll() {
       updateStats();
       renderList();
     }
 
     function updateStats() {
-      const doneList = requests.filter(r => r.status === "done");
-      const waitingList = requests.filter(r => r.status === "waiting");
-      const totalDoneAmount = doneList.reduce((acc, r) => acc + Number(r.amount || 0), 0);
+      const taxiItems = requests.filter(r => (r.category || "taxi") === "taxi");
+      const taxiDone = taxiItems.filter(r => r.status === "done");
+      const taxiWaiting = taxiItems.filter(r => r.status === "waiting");
+      const taxiAmount = taxiDone.reduce((acc, r) => acc + Number(r.amount || 0), 0);
 
-      document.getElementById("stat-done-count").textContent = doneList.length.toLocaleString();
-      document.getElementById("stat-done-amount").textContent = totalDoneAmount.toLocaleString();
-      document.getElementById("stat-waiting-count").textContent = waitingList.length.toLocaleString();
+      document.getElementById("stat-taxi-done-count").textContent = taxiDone.length.toLocaleString();
+      document.getElementById("stat-taxi-done-amount").textContent = taxiAmount.toLocaleString();
+      document.getElementById("stat-taxi-waiting-count").textContent = taxiWaiting.length.toLocaleString();
+
+      const carpoolItems = requests.filter(r => r.category === "carpool");
+      const carpoolDone = carpoolItems.filter(r => r.status === "done");
+      const carpoolWaiting = carpoolItems.filter(r => r.status === "waiting");
+      const totalSeats = carpoolItems.reduce((acc, r) => acc + Number(r.seats || 0), 0);
+
+      document.getElementById("stat-carpool-done-count").textContent = carpoolDone.length.toLocaleString();
+      document.getElementById("stat-carpool-total-seats").textContent = totalSeats.toLocaleString();
+      document.getElementById("stat-carpool-waiting-count").textContent = carpoolWaiting.length.toLocaleString();
     }
 
     function setFilter(filter) {
@@ -267,20 +385,27 @@
       const listEl = document.getElementById("request-list");
       const emptyEl = document.getElementById("empty-state");
       const sortBy = document.getElementById("sort-select").value;
+      const isTaxi = currentCategory === "taxi";
 
       let filtered = requests.filter(r => {
+        const cat = r.category || "taxi";
+        if (cat !== currentCategory) return false;
         if (currentFilter === "all") return true;
         return r.status === currentFilter;
       });
 
       filtered.sort((a, b) => {
-        if (sortBy === "amount_desc") return b.amount - a.amount;
-        if (sortBy === "amount_asc") return a.amount - b.amount;
+        const valA = isTaxi ? Number(a.amount || 0) : Number(a.seats || 0);
+        const valB = isTaxi ? Number(b.amount || 0) : Number(b.seats || 0);
+        if (sortBy === "value_desc") return valB - valA;
+        if (sortBy === "value_asc") return valA - valB;
         return new Date(b.created_at) - new Date(a.created_at);
       });
 
       if (filtered.length === 0) {
         listEl.innerHTML = "";
+        document.getElementById("empty-icon").textContent = isTaxi ? "🚕" : "🚗";
+        document.getElementById("empty-title").textContent = isTaxi ? "등록된 지원 요청이 없습니다" : "등록된 차량 지원 글이 없습니다";
         emptyEl.classList.remove("hidden");
         return;
       }
@@ -288,17 +413,22 @@
       emptyEl.classList.add("hidden");
       listEl.innerHTML = filtered.map(item => {
         const isDone = item.status === "done";
+        const rightMetric = isTaxi
+          ? `${Number(item.amount || 0).toLocaleString()}원`
+          : `${Number(item.seats || 0)}명 탑승`;
+
         return `
           <article class="bg-white rounded-2xl border ${isDone ? "border-slate-200 opacity-75" : "border-slate-200 shadow-sm hover:shadow-md"} p-5 transition flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between gap-2 mb-3">
                 <div class="flex items-center gap-2">
                   <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">${escapeHtml(item.college)}</span>
+                  ${!isTaxi && item.departure_time ? `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700">🕒 ${escapeHtml(item.departure_time)}</span>` : ""}
                   <span class="text-xs text-slate-400 font-medium">${formatTimeAgo(item.created_at)}</span>
                 </div>
                 ${isDone
-                  ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">✓ 지원 완료(마감)</span>`
-                  : `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">● 지원 대기중</span>`
+                  ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">${isTaxi ? "✓ 지원 완료" : "✓ 모집 마감"}</span>`
+                  : `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">${isTaxi ? "● 지원 대기중" : "● 탑승 모집중"}</span>`
                 }
               </div>
 
@@ -307,7 +437,7 @@
                   ${escapeHtml(item.origin)} <span class="text-blue-600 mx-1">→</span> ${escapeHtml(item.destination)}
                 </div>
                 <div class="text-lg sm:text-xl font-black ${isDone ? "text-slate-400 line-through" : "text-[#003876]"} whitespace-nowrap">
-                  ${Number(item.amount).toLocaleString()}원
+                  ${rightMetric}
                 </div>
               </div>
 
@@ -317,16 +447,16 @@
             <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row gap-2">
               ${isDone ? `
                 <button disabled class="flex-1 bg-slate-100 text-slate-400 font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl cursor-not-allowed">
-                  지원이 마감된 요청입니다
+                  ${isTaxi ? "지원이 마감된 요청입니다" : "탑승 모집이 마감되었습니다"}
                 </button>
               ` : `
                 <a href="${escapeHtml(item.kakao_link)}" target="_blank" rel="noopener noreferrer"
                    class="flex-1 kakao-btn font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition active:scale-[0.98]">
-                  <span>💬</span> 오픈채팅으로 지원하기
+                  <span>💬</span> ${isTaxi ? "오픈채팅으로 지원하기" : "오픈채팅으로 동승 신청"}
                 </a>
                 <button onclick="openCloseModal(${item.id})"
                         class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl transition active:scale-[0.98] whitespace-nowrap">
-                  지원 완료 마감하기
+                  ${isTaxi ? "지원 완료 마감하기" : "인원 마감하기"}
                 </button>
               `}
             </div>
@@ -351,61 +481,5 @@
       const target = requests.find(r => r.id === id);
       if (!target) return;
       pendingCloseId = id;
-      document.getElementById("close-target-info").textContent =
-        `${target.college} · ${target.origin} → ${target.destination} (${Number(target.amount).toLocaleString()}원)`;
-      openModal("close-modal");
-    }
-
-    async function confirmCloseRequest() {
-      if (pendingCloseId === null) return;
-      const targetId = pendingCloseId;
-      pendingCloseId = null;
-      closeModal("close-modal");
-
-      const { error } = await supabaseClient
-        .from("taxi_requests")
-        .update({ status: "done" })
-        .eq("id", targetId);
-
-      if (error) {
-        alert("마감 오류 원인: " + error.message + "\n코드: " + error.code);
-        return;
-      }
-      await loadFromSupabase();
-    }
-
-    async function handleCreate(e) {
-      e.preventDefault();
-      const newItem = {
-        college: document.getElementById("input-college").value,
-        origin: document.getElementById("input-from").value.trim(),
-        destination: document.getElementById("input-to").value.trim(),
-        amount: parseInt(document.getElementById("input-amount").value, 10),
-        kakao_link: document.getElementById("input-link").value.trim(),
-        note: document.getElementById("input-note").value.trim(),
-        status: "waiting"
-      };
-
-      const btn = document.getElementById("submit-btn");
-      btn.disabled = true;
-      btn.textContent = "등록 중...";
-
-      const { error } = await supabaseClient.from("taxi_requests").insert([newItem]);
-      if (error) {
-        alert("오류 원인: " + error.message + "\n코드: " + error.code);
-        btn.disabled = false;
-        btn.textContent = "지원 요청 올리기";
-        return;
-      }
-
-      await loadFromSupabase();
-      document.getElementById("create-form").reset();
-      btn.disabled = false;
-      btn.textContent = "지원 요청 올리기";
-      closeModal("create-modal");
-    }
-
-    init();
-  </script>
-</body>
-</html>
+      const isTaxi = (target.category || "taxi") === "taxi";
+      document.getElementById("close-target-info
